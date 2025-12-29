@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TikTok Coin App - Earn Real Money Watching Videos</title>
+    <meta name="description" content="Watch videos, earn coins, and cash out real money. 1 coin = $10 USD!" />
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif; }
+        .video-container { position: relative; width: 100%; height: 100vh; background: #000; }
+        .video-overlay { position: absolute; bottom: 0; left: 0; right: 0; padding: 20px; background: linear-gradient(transparent, rgba(0,0,0,0.8)); }
+        .login-container { min-height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; }
+        .coin-animation { animation: spin 2s linear infinite; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        const { Home, Wallet, CreditCard, BarChart3, User, Coins, Play, Eye, EyeOff, Mail, Lock, LogOut, Settings } = lucide;
+
+        // Sample data
+        const sampleVideos = [
+            { id: '1', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4', thumbnail: 'https://picsum.photos/seed/video1/400/700', title: 'Amazing Nature Video', author: 'nature_lover', coinsReward: 10 },
+            { id: '2', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4', thumbnail: 'https://picsum.photos/seed/video2/400/700', title: 'Epic Fire Show', author: 'fire_master', coinsReward: 15 },
+            { id: '3', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4', thumbnail: 'https://picsum.photos/seed/video3/400/700', title: 'Great Escape', author: 'adventure_guy', coinsReward: 12 },
+            { id: '4', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4', thumbnail: 'https://picsum.photos/seed/video4/400/700', title: 'Fun Times', author: 'fun_creator', coinsReward: 8 },
+            { id: '5', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4', thumbnail: 'https://picsum.photos/seed/video5/400/700', title: 'Joy Ride', author: 'car_enthusiast', coinsReward: 10 }
+        ];
+
+        function App() {
+            const [isLoggedIn, setIsLoggedIn] = useState(false);
+            const [currentView, setCurrentView] = useState('feed');
+            const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
+            const [user, setUser] = useState({ id: '1', username: 'demo', coins: 50, totalEarned: 50 });
+            const [wallet, setWallet] = useState({ balance: 50, totalEarned: 50, withdrawn: 0, conversionRate: 10.00 });
+            const [showAd, setShowAd] = useState(false);
+            const [isPlaying, setIsPlaying] = useState(false);
+            const [videoRef, setVideoRef] = useState(null);
+
+            const currentVideo = sampleVideos[currentVideoIndex];
+
+            const handleLogin = (username, password) => {
+                setUser({ id: Date.now().toString(), username, coins: 50, totalEarned: 50 });
+                setWallet({ balance: 50, totalEarned: 50, withdrawn: 0, conversionRate: 10.00 });
+                setIsLoggedIn(true);
+            };
+
+            const handleLogout = () => {
+                setIsLoggedIn(false);
+                setUser({ id: '1', username: 'demo', coins: 50, totalEarned: 50 });
+                setWallet({ balance: 50, totalEarned: 50, withdrawn: 0, conversionRate: 10.00 });
+            };
+
+            const handleVideoEnd = () => {
+                setTimeout(() => {
+                    setCurrentVideoIndex((prev) => (prev + 1) % sampleVideos.length);
+                }, 1000);
+            };
+
+            const awardCoins = (amount) => {
+                setUser(prev => ({ ...prev, coins: prev.coins + amount, totalEarned: prev.totalEarned + amount }));
+                setWallet(prev => ({ ...prev, balance: prev.balance + amount, totalEarned: prev.totalEarned + amount }));
+            };
+
+            const handleVideoWatchComplete = () => {
+                awardCoins(currentVideo.coinsReward);
+            };
+
+            const LoginScreen = () => (
+                <div className="login-container">
+                    <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full mx-4">
+                        <div className="text-center mb-8">
+                            <div className="flex justify-center mb-4">
+                                <div className="bg-gradient-to-r from-yellow-400 to-yellow-500 rounded-full p-3">
+                                    <Coins className="w-8 h-8 text-white coin-animation" />
+                                </div>
+                            </div>
+                            <h1 className="text-3xl font-bold text-gray-800 mb-2">TikTok Coin App</h1>
+                            <p className="text-gray-600">Earn real money watching videos!</p>
+                        </div>
+                        
+                        <div className="space-y-4">
+                            <input
+                                type="text"
+                                placeholder="Username"
+                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                                id="username"
+                            />
+                            <input
+                                type="password"
+                                placeholder="Password"
+                                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                                id="password"
+                            />
+                            <button
+                                onClick={() => {
+                                    const username = document.getElementById('username').value;
+                                    const password = document.getElementById('password').value;
+                                    if (username && password) {
+                                        handleLogin(username, password);
+                                    }
+                                }}
+                                className="w-full bg-gradient-to-r from-purple-500 to-blue-500 text-white py-3 rounded-lg font-semibold hover:from-purple-600 hover:to-blue-600 transition-all"
+                            >
+                                Login & Start Earning
+                            </button>
+                        </div>
+
+                        <div className="mt-8 text-center text-sm text-gray-600">
+                            <p className="font-semibold mb-2">🎯 Start Earning Today!</p>
+                            <p>• Watch videos & earn coins</p>
+                            <p>• 1 coin = $10 USD</p>
+                            <p>• Instant payouts</p>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            const VideoPlayer = () => (
+                <div className="video-container">
+                    <video
+                        ref={setVideoRef}
+                        src={currentVideo.url}
+                        className="w-full h-full object-cover"
+                        onEnded={handleVideoEnd}
+                        onTimeUpdate={(e) => {
+                            if (e.target.currentTime > 10) {
+                                handleVideoWatchComplete();
+                            }
+                        }}
+                    />
+                    <div className="video-overlay">
+                        <div className="flex items-center justify-between text-white">
+                            <div>
+                                <h3 className="text-xl font-bold">{currentVideo.title}</h3>
+                                <p className="text-sm opacity-80">@{currentVideo.author}</p>
+                            </div>
+                            <div className="text-right">
+                                <div className="bg-yellow-400 text-black px-3 py-1 rounded-full text-sm font-bold">
+                                    +{currentVideo.coinsReward} coins
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            const WalletView = () => (
+                <div className="min-h-screen bg-gray-100 p-4">
+                    <div className="max-w-md mx-auto">
+                        <div className="bg-white rounded-lg shadow-lg p-6">
+                            <h2 className="text-2xl font-bold text-gray-800 mb-6">My Wallet</h2>
+                            <div className="space-y-4">
+                                <div className="bg-yellow-50 rounded-lg p-4">
+                                    <p className="text-sm text-gray-600">Current Balance</p>
+                                    <p className="text-3xl font-bold text-yellow-600">{user.coins} coins</p>
+                                    <p className="text-lg text-gray-700">${(wallet.balance).toFixed(2)}</p>
+                                </div>
+                                <div className="bg-green-50 rounded-lg p-4">
+                                    <p className="text-sm text-gray-600">Total Earned</p>
+                                    <p className="text-2xl font-bold text-green-600">{user.totalEarned} coins</p>
+                                    <p className="text-lg text-gray-700">${(wallet.totalEarned).toFixed(2)}</p>
+                                </div>
+                                <div className="bg-blue-50 rounded-lg p-4">
+                                    <p className="text-sm text-gray-600">Conversion Rate</p>
+                                    <p className="text-xl font-bold text-blue-600">1 coin = ${wallet.conversionRate.toFixed(2)}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            const Navigation = () => (
+                <div className="fixed bottom-0 left-0 right-0 bg-black bg-opacity-90 backdrop-blur-sm border-t border-gray-700">
+                    <div className="flex justify-around py-2">
+                        {[
+                            { icon: Home, label: 'Feed', view: 'feed' },
+                            { icon: Wallet, label: 'Wallet', view: 'wallet' },
+                            { icon: CreditCard, label: 'Revolut', view: 'revolut' },
+                            { icon: BarChart3, label: 'Analytics', view: 'analytics' },
+                            { icon: User, label: 'Profile', view: 'profile' }
+                        ].map(({ icon: Icon, label, view }) => (
+                            <button
+                                key={view}
+                                onClick={() => setCurrentView(view)}
+                                className={`flex flex-col items-center p-2 rounded-lg transition-all ${
+                                    currentView === view ? 'text-white' : 'text-gray-400'
+                                }`}
+                            >
+                                <Icon className="w-6 h-6" />
+                                <span className="text-xs mt-1">{label}</span>
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            );
+
+            if (!isLoggedIn) {
+                return <LoginScreen />;
+            }
+
+            return (
+                <div className="h-screen bg-gray-900 relative">
+                    {currentView === 'feed' && <VideoPlayer />}
+                    {currentView === 'wallet' && <WalletView />}
+                    {currentView === 'revolut' && <div className="flex items-center justify-center h-full text-white"><p>Revolut integration coming soon!</p></div>}
+                    {currentView === 'analytics' && <div className="flex items-center justify-center h-full text-white"><p>Analytics dashboard coming soon!</p></div>}
+                    {currentView === 'profile' && (
+                        <div className="flex items-center justify-center h-full text-white">
+                            <div className="text-center">
+                                <h2 className="text-2xl font-bold mb-4">Profile</h2>
+                                <p className="mb-4">Username: {user.username}</p>
+                                <p className="mb-4">Total Earned: {user.totalEarned} coins</p>
+                                <button
+                                    onClick={handleLogout}
+                                    className="bg-red-500 text-white px-6 py-2 rounded-lg hover:bg-red-600 transition-all"
+                                >
+                                    Logout
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                    <Navigation />
+                </div>
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
